@@ -13,7 +13,7 @@ Python start 100000, MATLAB start 100001, hydrophones [0, 3, 7] (0-based).  Pyth
 | resampler alone, no channel | **-259 dB** | `resample` and `resample_poly` build the same filter |
 | replay, tracking removed | **-234 dB** | `h_hat` layout, spline interpolation, convolution, both resamplings and the up-conversion agree to the last bit |
 | replay, tracking active | **-234 dB** | the delay/phase trajectory agrees too |
-| ditto, MATLAB given `start` not `start+1` | **-61 dB** | a deliberate misalignment, to show the comparison resolves one |
+| ditto, MATLAB given `start` not `start+1` | **-60 dB** | a deliberate misalignment, to show the comparison resolves one |
 
 ![blue_1: replay waveforms, and Python minus MATLAB](figures/replay_blue_1.png)
 
@@ -101,8 +101,8 @@ The last row is the control: `beta` is not symmetric in (i, j), so an implementa
 | blue_1: replay output length, Python minus MATLAB | 0 samples | 0 samples | pass |
 | blue_1: resampler control | -258.6 dB | -200 dB | pass |
 | blue_1: replay with no tracking | -233.6 dB | -200 dB | pass |
-| blue_1: replay with tracking | -233.6 dB | -200 dB | pass |
-| blue_1: one-sample offset is detected | 61.37 dB | 100 dB | pass |
+| blue_1: replay with tracking | -233.7 dB | -200 dB | pass |
+| blue_1: one-sample offset is detected | 60.14 dB | 100 dB | pass |
 | blue_1: replay lag, hydrophone 0 | 0 samples | 0 samples | pass |
 | blue_1: replay lag, hydrophone 3 | 0 samples | 0 samples | pass |
 | blue_1: replay lag, hydrophone 7 | 0 samples | 0 samples | pass |
