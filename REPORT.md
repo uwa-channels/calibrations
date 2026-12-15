@@ -23,7 +23,7 @@ Unpacked to 50 Hz on hydrophones [0, 3] (0-based), shape (332, 2, 2615) (delay, 
 
 | what is compared | NMSE |
 |---|---|
-| unpack, no `f_resamp` | **-291 dB** |
+| unpack, no `f_resamp` | **-289 dB** |
 | unpack, `f_resamp` active | **-256 dB** |
 | how much `f_resamp` changes the output (Python) | **3 dB** |
 
@@ -106,9 +106,9 @@ The last row is the control: `beta` is not symmetric in (i, j), so an implementa
 | blue_1: replay lag, hydrophone 0 | 0 samples | 0 samples | pass |
 | blue_1: replay lag, hydrophone 3 | 0 samples | 0 samples | pass |
 | blue_1: replay lag, hydrophone 7 | 0 samples | 0 samples | pass |
-| blue_1: unpack without f_resamp | -291.2 dB | -200 dB | pass |
-| blue_1: unpack with f_resamp | -256.1 dB | -200 dB | pass |
-| blue_1: f_resamp actually does something | -2.973 dB | 20 dB | pass |
+| blue_1: unpack without f_resamp | -289 dB | -200 dB | pass |
+| blue_1: unpack with f_resamp | -256 dB | -200 dB | pass |
+| blue_1: f_resamp actually does something | -2.965 dB | 20 dB | pass |
 | blue_1: noise std, max relative difference | 0.007539  | 0.02  | pass |
 | blue_1: excess kurtosis vs Gaussian (Python) | 0.03019  | 0.15  | pass |
 | blue_1: excess kurtosis vs Gaussian (MATLAB) | 0.02406  | 0.15  | pass |
@@ -128,8 +128,8 @@ The last row is the control: `beta` is not symmetric in (i, j), so an implementa
 | purple_3: replay lag, hydrophone 8 | 0 samples | 0 samples | pass |
 | purple_3: replay lag, hydrophone 16 | 0 samples | 0 samples | pass |
 | purple_3: unpack without f_resamp | -298.3 dB | -200 dB | pass |
-| purple_3: unpack with f_resamp | -255.1 dB | -200 dB | pass |
-| purple_3: f_resamp actually does something | -3.029 dB | 20 dB | pass |
+| purple_3: unpack with f_resamp | -255 dB | -200 dB | pass |
+| purple_3: f_resamp actually does something | -3.013 dB | 20 dB | pass |
 | purple_3: noise std, max relative difference | 0.006694  | 0.02  | pass |
 | purple_3: excess kurtosis vs Gaussian (Python) | 0.01368  | 0.15  | pass |
 | purple_3: excess kurtosis vs Gaussian (MATLAB) | 0.02043  | 0.15  | pass |
