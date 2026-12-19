@@ -15,19 +15,32 @@ Python start 100000, MATLAB start 100001, hydrophones [0, 3, 7] (0-based).  Pyth
 | replay, tracking active | **-234 dB** | the delay/phase trajectory agrees too |
 | ditto, MATLAB given `start` not `start+1` | **-60 dB** | a deliberate misalignment, to show the comparison resolves one |
 
+The same replays with `f_resamp` attached.  The released files carry none, so both runners attach each factor of `f_resamp.factors` in `config.json`, below and above 1, far from it and near it, and then one factor per hydrophone, which `array_index` has to pick the same way in both.  The last column is how much the factor changes the replay without tracking, in Python: a guard against a path that does nothing and agrees for that reason.
+
+| `f_resamp` | tracking removed | tracking active | change it makes |
+|---|---|---|---|
+| 0.9992406986 | **-234 dB** | **-234 dB** | 3 dB |
+| 0.9999915 | **-234 dB** | **-234 dB** | 0 dB |
+| 1.0000015 | **-234 dB** | **-234 dB** | 1 dB |
+| 1.0008541 | **-234 dB** | **-234 dB** | 3 dB |
+| one per hydrophone | **-233 dB** | **-233 dB** | -5 dB |
+
 ![blue_1: replay waveforms, and Python minus MATLAB](figures/replay_blue_1.png)
 
 ### Unpack (blue_1)
 
-Unpacked to 50 Hz on hydrophones [0, 3] (0-based), shape (332, 2, 2615) (delay, element, time), with and without `f_resamp = 0.9992406986`.
+Unpacked to 50 Hz on hydrophones [0, 3] (0-based), shape (332, 2, 2615) (delay, element, time), without `f_resamp` and with each `f_resamp` of the replay.
 
-| what is compared | NMSE |
-|---|---|
-| unpack, no `f_resamp` | **-289 dB** |
-| unpack, `f_resamp` active | **-256 dB** |
-| how much `f_resamp` changes the output (Python) | **3 dB** |
+| `f_resamp` | NMSE | change it makes (Python) |
+|---|---|---|
+| none | **-289 dB** | |
+| 0.9992406986 | **-256 dB** | 3 dB |
+| 0.9999915 | **-287 dB** | 3 dB |
+| 1.0000015 | **-289 dB** | 3 dB |
+| 1.0008541 | **-255 dB** | 3 dB |
+| one per hydrophone | **-287 dB** | 3 dB |
 
-The third row is the guard on the second: `f_resamp` has to change the output substantially, or the row above it would agree for the wrong reason.
+The last column is the guard on the NMSE: `f_resamp` has to change the output substantially, or its row would agree for the wrong reason.
 
 ![blue_1: unpacked impulse response, and the sorted disagreement against the peak tap](figures/unpack_blue_1.png)
 
@@ -61,19 +74,32 @@ Python start 100000, MATLAB start 100001, hydrophones [0, 8, 16] (0-based).  Pyt
 | replay, tracking active | **-232 dB** | the delay/phase trajectory agrees too |
 | ditto, MATLAB given `start` not `start+1` | **-58 dB** | a deliberate misalignment, to show the comparison resolves one |
 
+The same replays with `f_resamp` attached.  The released files carry none, so both runners attach each factor of `f_resamp.factors` in `config.json`, below and above 1, far from it and near it, and then one factor per hydrophone, which `array_index` has to pick the same way in both.  The last column is how much the factor changes the replay without tracking, in Python: a guard against a path that does nothing and agrees for that reason.
+
+| `f_resamp` | tracking removed | tracking active | change it makes |
+|---|---|---|---|
+| 0.9992406986 | **-232 dB** | **-232 dB** | 3 dB |
+| 0.9999915 | **-232 dB** | **-232 dB** | 2 dB |
+| 1.0000015 | **-232 dB** | **-232 dB** | -0 dB |
+| 1.0008541 | **-232 dB** | **-232 dB** | 3 dB |
+| one per hydrophone | **-232 dB** | **-232 dB** | 3 dB |
+
 ![purple_3: replay waveforms, and Python minus MATLAB](figures/replay_purple_3.png)
 
 ### Unpack (purple_3)
 
-Unpacked to 65 Hz on hydrophones [0, 8] (0-based), shape (300, 2, 3471) (delay, element, time), with and without `f_resamp = 0.9992406986`.
+Unpacked to 65 Hz on hydrophones [0, 8] (0-based), shape (300, 2, 3471) (delay, element, time), without `f_resamp` and with each `f_resamp` of the replay.
 
-| what is compared | NMSE |
-|---|---|
-| unpack, no `f_resamp` | **-298 dB** |
-| unpack, `f_resamp` active | **-255 dB** |
-| how much `f_resamp` changes the output (Python) | **3 dB** |
+| `f_resamp` | NMSE | change it makes (Python) |
+|---|---|---|
+| none | **-298 dB** | |
+| 0.9992406986 | **-255 dB** | 3 dB |
+| 0.9999915 | **-288 dB** | 3 dB |
+| 1.0000015 | **-296 dB** | 3 dB |
+| 1.0008541 | **-254 dB** | 3 dB |
+| one per hydrophone | **-285 dB** | 3 dB |
 
-The third row is the guard on the second: `f_resamp` has to change the output substantially, or the row above it would agree for the wrong reason.
+The last column is the guard on the NMSE: `f_resamp` has to change the output substantially, or its row would agree for the wrong reason.
 
 ![purple_3: unpacked impulse response, and the sorted disagreement against the peak tap](figures/unpack_purple_3.png)
 
@@ -103,12 +129,45 @@ The last row is the control: `beta` is not symmetric in (i, j), so an implementa
 | blue_1: replay with no tracking | -233.6 dB | -200 dB | pass |
 | blue_1: replay with tracking | -233.7 dB | -200 dB | pass |
 | blue_1: one-sample offset is detected | 60.14 dB | 100 dB | pass |
+| blue_1: replay output length, no tracking, f_resamp 0.9992406986 | 0 samples | 0 samples | pass |
+| blue_1: replay with no tracking, f_resamp 0.9992406986 | -233.6 dB | -200 dB | pass |
+| blue_1: replay output length, tracking, f_resamp 0.9992406986 | 0 samples | 0 samples | pass |
+| blue_1: replay with tracking, f_resamp 0.9992406986 | -233.5 dB | -200 dB | pass |
+| blue_1: f_resamp 0.9992406986 changes the replay | -2.844 dB | 20 dB | pass |
+| blue_1: replay output length, no tracking, f_resamp 0.9999915 | 0 samples | 0 samples | pass |
+| blue_1: replay with no tracking, f_resamp 0.9999915 | -233.6 dB | -200 dB | pass |
+| blue_1: replay output length, tracking, f_resamp 0.9999915 | 0 samples | 0 samples | pass |
+| blue_1: replay with tracking, f_resamp 0.9999915 | -233.7 dB | -200 dB | pass |
+| blue_1: f_resamp 0.9999915 changes the replay | -0.05845 dB | 20 dB | pass |
+| blue_1: replay output length, no tracking, f_resamp 1.0000015 | 0 samples | 0 samples | pass |
+| blue_1: replay with no tracking, f_resamp 1.0000015 | -233.7 dB | -200 dB | pass |
+| blue_1: replay output length, tracking, f_resamp 1.0000015 | 0 samples | 0 samples | pass |
+| blue_1: replay with tracking, f_resamp 1.0000015 | -233.6 dB | -200 dB | pass |
+| blue_1: f_resamp 1.0000015 changes the replay | -0.8279 dB | 20 dB | pass |
+| blue_1: replay output length, no tracking, f_resamp 1.0008541 | 0 samples | 0 samples | pass |
+| blue_1: replay with no tracking, f_resamp 1.0008541 | -233.5 dB | -200 dB | pass |
+| blue_1: replay output length, tracking, f_resamp 1.0008541 | 0 samples | 0 samples | pass |
+| blue_1: replay with tracking, f_resamp 1.0008541 | -233.6 dB | -200 dB | pass |
+| blue_1: f_resamp 1.0008541 changes the replay | -2.818 dB | 20 dB | pass |
+| blue_1: replay output length, no tracking, f_resamp one per hydrophone | 0 samples | 0 samples | pass |
+| blue_1: replay with no tracking, f_resamp one per hydrophone | -233.4 dB | -200 dB | pass |
+| blue_1: replay output length, tracking, f_resamp one per hydrophone | 0 samples | 0 samples | pass |
+| blue_1: replay with tracking, f_resamp one per hydrophone | -233.4 dB | -200 dB | pass |
+| blue_1: f_resamp one per hydrophone changes the replay | 5.147 dB | 20 dB | pass |
 | blue_1: replay lag, hydrophone 0 | 0 samples | 0 samples | pass |
 | blue_1: replay lag, hydrophone 3 | 0 samples | 0 samples | pass |
 | blue_1: replay lag, hydrophone 7 | 0 samples | 0 samples | pass |
 | blue_1: unpack without f_resamp | -289 dB | -200 dB | pass |
-| blue_1: unpack with f_resamp | -256 dB | -200 dB | pass |
-| blue_1: f_resamp actually does something | -2.965 dB | 20 dB | pass |
+| blue_1: unpack with f_resamp 0.9992406986 | -256 dB | -200 dB | pass |
+| blue_1: f_resamp 0.9992406986 changes the unpacked channel | -2.965 dB | 20 dB | pass |
+| blue_1: unpack with f_resamp 0.9999915 | -287.2 dB | -200 dB | pass |
+| blue_1: f_resamp 0.9999915 changes the unpacked channel | -3.167 dB | 20 dB | pass |
+| blue_1: unpack with f_resamp 1.0000015 | -288.7 dB | -200 dB | pass |
+| blue_1: f_resamp 1.0000015 changes the unpacked channel | -2.693 dB | 20 dB | pass |
+| blue_1: unpack with f_resamp 1.0008541 | -255.3 dB | -200 dB | pass |
+| blue_1: f_resamp 1.0008541 changes the unpacked channel | -3.004 dB | 20 dB | pass |
+| blue_1: unpack with f_resamp one per hydrophone | -287.1 dB | -200 dB | pass |
+| blue_1: f_resamp one per hydrophone changes the unpacked channel | -2.695 dB | 20 dB | pass |
 | blue_1: noise std, max relative difference | 0.007539  | 0.02  | pass |
 | blue_1: excess kurtosis vs Gaussian (Python) | 0.03019  | 0.15  | pass |
 | blue_1: excess kurtosis vs Gaussian (MATLAB) | 0.02406  | 0.15  | pass |
@@ -124,12 +183,45 @@ The last row is the control: `beta` is not symmetric in (i, j), so an implementa
 | purple_3: replay with no tracking | -232.1 dB | -200 dB | pass |
 | purple_3: replay with tracking | -232.1 dB | -200 dB | pass |
 | purple_3: one-sample offset is detected | 57.5 dB | 100 dB | pass |
+| purple_3: replay output length, no tracking, f_resamp 0.9992406986 | 0 samples | 0 samples | pass |
+| purple_3: replay with no tracking, f_resamp 0.9992406986 | -231.9 dB | -200 dB | pass |
+| purple_3: replay output length, tracking, f_resamp 0.9992406986 | 0 samples | 0 samples | pass |
+| purple_3: replay with tracking, f_resamp 0.9992406986 | -231.9 dB | -200 dB | pass |
+| purple_3: f_resamp 0.9992406986 changes the replay | -2.904 dB | 20 dB | pass |
+| purple_3: replay output length, no tracking, f_resamp 0.9999915 | 0 samples | 0 samples | pass |
+| purple_3: replay with no tracking, f_resamp 0.9999915 | -232.1 dB | -200 dB | pass |
+| purple_3: replay output length, tracking, f_resamp 0.9999915 | 0 samples | 0 samples | pass |
+| purple_3: replay with tracking, f_resamp 0.9999915 | -232.1 dB | -200 dB | pass |
+| purple_3: f_resamp 0.9999915 changes the replay | -1.505 dB | 20 dB | pass |
+| purple_3: replay output length, no tracking, f_resamp 1.0000015 | 0 samples | 0 samples | pass |
+| purple_3: replay with no tracking, f_resamp 1.0000015 | -232.1 dB | -200 dB | pass |
+| purple_3: replay output length, tracking, f_resamp 1.0000015 | 0 samples | 0 samples | pass |
+| purple_3: replay with tracking, f_resamp 1.0000015 | -232.1 dB | -200 dB | pass |
+| purple_3: f_resamp 1.0000015 changes the replay | 0.3984 dB | 20 dB | pass |
+| purple_3: replay output length, no tracking, f_resamp 1.0008541 | 0 samples | 0 samples | pass |
+| purple_3: replay with no tracking, f_resamp 1.0008541 | -232.2 dB | -200 dB | pass |
+| purple_3: replay output length, tracking, f_resamp 1.0008541 | 0 samples | 0 samples | pass |
+| purple_3: replay with tracking, f_resamp 1.0008541 | -232.2 dB | -200 dB | pass |
+| purple_3: f_resamp 1.0008541 changes the replay | -3.002 dB | 20 dB | pass |
+| purple_3: replay output length, no tracking, f_resamp one per hydrophone | 0 samples | 0 samples | pass |
+| purple_3: replay with no tracking, f_resamp one per hydrophone | -232.3 dB | -200 dB | pass |
+| purple_3: replay output length, tracking, f_resamp one per hydrophone | 0 samples | 0 samples | pass |
+| purple_3: replay with tracking, f_resamp one per hydrophone | -232.3 dB | -200 dB | pass |
+| purple_3: f_resamp one per hydrophone changes the replay | -2.629 dB | 20 dB | pass |
 | purple_3: replay lag, hydrophone 0 | 0 samples | 0 samples | pass |
 | purple_3: replay lag, hydrophone 8 | 0 samples | 0 samples | pass |
 | purple_3: replay lag, hydrophone 16 | 0 samples | 0 samples | pass |
 | purple_3: unpack without f_resamp | -298.3 dB | -200 dB | pass |
-| purple_3: unpack with f_resamp | -255 dB | -200 dB | pass |
-| purple_3: f_resamp actually does something | -3.013 dB | 20 dB | pass |
+| purple_3: unpack with f_resamp 0.9992406986 | -255 dB | -200 dB | pass |
+| purple_3: f_resamp 0.9992406986 changes the unpacked channel | -3.013 dB | 20 dB | pass |
+| purple_3: unpack with f_resamp 0.9999915 | -287.7 dB | -200 dB | pass |
+| purple_3: f_resamp 0.9999915 changes the unpacked channel | -3.066 dB | 20 dB | pass |
+| purple_3: unpack with f_resamp 1.0000015 | -296.3 dB | -200 dB | pass |
+| purple_3: f_resamp 1.0000015 changes the unpacked channel | -2.724 dB | 20 dB | pass |
+| purple_3: unpack with f_resamp 1.0008541 | -254.4 dB | -200 dB | pass |
+| purple_3: f_resamp 1.0008541 changes the unpacked channel | -3.006 dB | 20 dB | pass |
+| purple_3: unpack with f_resamp one per hydrophone | -285.1 dB | -200 dB | pass |
+| purple_3: f_resamp one per hydrophone changes the unpacked channel | -3.109 dB | 20 dB | pass |
 | purple_3: noise std, max relative difference | 0.006694  | 0.02  | pass |
 | purple_3: excess kurtosis vs Gaussian (Python) | 0.01368  | 0.15  | pass |
 | purple_3: excess kurtosis vs Gaussian (MATLAB) | 0.02043  | 0.15  | pass |
@@ -141,4 +233,4 @@ The last row is the control: `beta` is not symmetric in (i, j), so an implementa
 | purple_3: closer to beta than to its transpose (Python) | 0.002273  | 0.1075  | pass |
 | purple_3: closer to beta than to its transpose (MATLAB) | 0.002695  | 0.1076  | pass |
 
-42 of 42 checks pass.
+108 of 108 checks pass.
