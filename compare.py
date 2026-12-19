@@ -81,6 +81,12 @@ def trim(a, b, margin):
     return a[margin:n - margin], b[margin:n - margin]
 
 
+def f_resamp_labels(case):
+    """One label per f_resamp the runners attach, in their order."""
+    return ([f"{f:.10g}" for f in case["f_resamp"]["factors"]]
+            + ["one per hydrophone"])
+
+
 def load_v73_complex(path, keys):
     """Read complex arrays MATLAB wrote with ``-v7.3``, in MATLAB's layout.
 
@@ -153,6 +159,35 @@ def compare_replay(case, cfg):
           -tol["replay_offset_probe_db"], e_off > tol["replay_offset_probe_db"], "dB")
     say()
 
+    say("The same replays with `f_resamp` attached.  The released files carry "
+        "none, so both runners attach each factor of `f_resamp.factors` in "
+        "`config.json`, below and above 1, far from it and near it, and then one "
+        "factor per hydrophone, which `array_index` has to pick the same way in "
+        "both.  The last column is how much the factor changes the replay "
+        "without tracking, in Python: a guard against a path that does nothing "
+        "and agrees for that reason.")
+    say()
+    say("| `f_resamp` | tracking removed | tracking active | change it makes |")
+    say("|---|---|---|---|")
+    for i, label in enumerate(f_resamp_labels(case)):
+        row = []
+        for key, what in ((f"y_static_fr_{i}", "no tracking"), (f"y_fr_{i}", "tracking")):
+            n_diff = abs(py[key].shape[0] - ml[key].shape[0])
+            check(f"{name}: replay output length, {what}, f_resamp {label}", n_diff,
+                  0, n_diff == 0, "samples")
+            e = worst(key, key)
+            check(f"{name}: replay with {what}, f_resamp {label}", e,
+                  tol["replay_nmse_db"], e <= tol["replay_nmse_db"], "dB")
+            row.append(e)
+        e_effect = nmse_db(*trim(py["y_static"][:, 0], py[f"y_static_fr_{i}"][:, 0],
+                                 margin))
+        check(f"{name}: f_resamp {label} changes the replay", -e_effect,
+              -tol["replay_f_resamp_effect_db"],
+              e_effect > tol["replay_f_resamp_effect_db"], "dB")
+        say(f"| {label} | **{row[0]:.0f} dB** | **{row[1]:.0f} dB** | "
+            f"{e_effect:.0f} dB |")
+    say()
+
     for m in range(py["y"].shape[1]):
         a, b = trim(py["y"][:, m], ml["y"][:, m], margin)
         lag = abs(best_lag(a, b))
@@ -183,44 +218,43 @@ def compare_replay(case, cfg):
 
 def compare_unpack(case, cfg):
     name = case["name"]
+    labels = f_resamp_labels(case)
+    keys = [f"u_fr_{i}" for i in range(len(labels))]
     py = loadmat(ARTIFACTS / f"python_{name}_unpack.mat")
-    ml = load_v73_complex(ARTIFACTS / f"matlab_{name}_unpack.mat", ("u", "u_fr"))
+    ml = load_v73_complex(ARTIFACTS / f"matlab_{name}_unpack.mat", ("u", *keys))
     tol = cfg["tolerances"]
 
     say(f"### Unpack ({name})")
     say()
     say(f"Unpacked to {float(py['fs_out'].ravel()[0]):g} Hz on hydrophones "
         f"{case['unpack']['array_index']} (0-based), shape {py['u'].shape} "
-        f"(delay, element, time), with and without "
-        f"`f_resamp = {float(py['f_resamp'].ravel()[0]):.10g}`.")
+        f"(delay, element, time), without `f_resamp` and with each `f_resamp` of "
+        f"the replay.")
     say()
-    say("| what is compared | NMSE |")
-    say("|---|---|")
+    say("| `f_resamp` | NMSE | change it makes (Python) |")
+    say("|---|---|---|")
 
     e_plain = nmse_db(py["u"], ml["u"])
-    say(f"| unpack, no `f_resamp` | **{e_plain:.0f} dB** |")
+    say(f"| none | **{e_plain:.0f} dB** | |")
     check(f"{name}: unpack without f_resamp", e_plain, tol["unpack_nmse_db"],
           e_plain <= tol["unpack_nmse_db"], "dB")
 
-    e_fr = nmse_db(py["u_fr"], ml["u_fr"])
-    say(f"| unpack, `f_resamp` active | **{e_fr:.0f} dB** |")
-    check(f"{name}: unpack with f_resamp", e_fr, tol["unpack_nmse_db"],
-          e_fr <= tol["unpack_nmse_db"], "dB")
-
-    # Guard against the f_resamp path quietly doing nothing, which would make
-    # the row above pass for the wrong reason.  f_resamp's drift widens the
-    # padding, so compare the sums over the delay axis, which padding leaves
-    # alone and which carry the f_resamp phase ramp.
-    e_effect = nmse_db(py["u"].sum(axis=0), py["u_fr"].sum(axis=0))
-    say(f"| how much `f_resamp` changes the output (Python) | "
-        f"**{e_effect:.0f} dB** |")
-    check(f"{name}: f_resamp actually does something", -e_effect,
-          -tol["unpack_f_resamp_effect_db"],
-          e_effect > tol["unpack_f_resamp_effect_db"], "dB")
+    for key, label in zip(keys, labels):
+        e_fr = nmse_db(py[key], ml[key])
+        check(f"{name}: unpack with f_resamp {label}", e_fr, tol["unpack_nmse_db"],
+              e_fr <= tol["unpack_nmse_db"], "dB")
+        # Guard against the f_resamp path quietly doing nothing, which would
+        # make the NMSE pass for the wrong reason.  f_resamp's drift widens the
+        # padding, so compare the sums over the delay axis, which padding
+        # leaves alone and which carry the f_resamp phase ramp.
+        e_effect = nmse_db(py["u"].sum(axis=0), py[key].sum(axis=0))
+        check(f"{name}: f_resamp {label} changes the unpacked channel", -e_effect,
+              -tol["unpack_f_resamp_effect_db"],
+              e_effect > tol["unpack_f_resamp_effect_db"], "dB")
+        say(f"| {label} | **{e_fr:.0f} dB** | {e_effect:.0f} dB |")
     say()
-    say("The third row is the guard on the second: `f_resamp` has to change the "
-        "output substantially, or the row above it would agree for the wrong "
-        "reason.")
+    say("The last column is the guard on the NMSE: `f_resamp` has to change the "
+        "output substantially, or its row would agree for the wrong reason.")
     say()
 
     t = py["u"].shape[2] // 2
@@ -236,7 +270,7 @@ def compare_unpack(case, cfg):
 
     # Sorted magnitude of the disagreement, relative to the peak tap.  The
     # padding taps are exactly zero in both, hence the floor.
-    for key, lab in (("u", "no f_resamp"), ("u_fr", "f_resamp")):
+    for key, lab in (("u", "no f_resamp"), ("u_fr_0", f"f_resamp {labels[0]}")):
         d = np.sort(np.abs(py[key] - ml[key]).ravel())
         d = d[:: max(1, len(d) // 2000)]
         ax[1].plot(np.linspace(0, 100, len(d)),

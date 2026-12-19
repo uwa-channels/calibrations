@@ -28,9 +28,10 @@ Both implementations, on the released files, at the numerical floor:
 |---|---|---|
 | resampler alone, no channel | -258 dB | -260 dB |
 | replay, tracking removed | -234 dB | -232 dB |
-| replay, tracking active | -233 dB | -232 dB |
-| unpack, no `f_resamp` | -291 dB | -298 dB |
-| unpack, `f_resamp` active | -256 dB | -255 dB |
+| replay, tracking active | -234 dB | -232 dB |
+| replay, `f_resamp` attached, worst of the ten runs | -233 dB | -232 dB |
+| unpack, no `f_resamp` | -289 dB | -298 dB |
+| unpack, `f_resamp` attached, worst of the five runs | -255 dB | -254 dB |
 
 Noise cannot be compared sample by sample, so it is compared as a
 distribution, a spectrum and a spatial covariance:
@@ -53,10 +54,10 @@ of magnitude away.
 
 Two checks measure the harness rather than the implementations.  One replays
 with MATLAB given `start` rather than `start+1`, which is a one-sample
-misalignment and reads -58 to -60 dB; the other confirms `f_resamp` changes the
-unpacked output at all.  Without them, a comparison too blunt to resolve a
-single sample, or one passing because a code path did nothing, would report
-success.
+misalignment and reads -58 to -60 dB; the other confirms that each `f_resamp`
+changes the replayed and the unpacked output.  Without them, a comparison too
+blunt to resolve a single sample, or one passing because a code path did
+nothing, would report success.
 
 Both return the same number of samples from `replay`, which is checked: each
 pads the output by the largest delay drift in the replay window, measured from
@@ -69,13 +70,17 @@ branch:
 
 | case | tracking | array | exercises |
 |---|---|---|---|
-| `blue_1.mat` + `blue_noise.mat` | `phi_hat` | 12 | replay's delay-tracking branch, all 12 hydrophones of noise |
-| `purple_3.mat` + `purple_noise_3.mat` | `theta_hat` | 24 | replay's phase-only branch, and noise on 12 of 24 hydrophones, so the `beta` reference has to be subset the same way |
+| `blue_1.mat` + `blue_noise.mat` | `phi_hat` | 12 | replay's delay-tracking branch, alone and with `f_resamp`, all 12 hydrophones of noise |
+| `purple_3.mat` + `purple_noise_3.mat` | `theta_hat` | 24 | replay's phase-only branch, alone and with `f_resamp`, and noise on 12 of 24 hydrophones, so the `beta` reference has to be subset the same way |
 
 Each case is run through `replay` (with tracking, with tracking removed, and
-with the resampler alone), `unpack` (with and without `f_resamp`), and
-`noisegen`.  `f_resamp` is attached by both runners from `config.json`, since the released
-files do not carry one and the path would otherwise go untested.
+with the resampler alone), `unpack`, and `noisegen`.  `replay`, with and
+without tracking, and `unpack` are run again with each `f_resamp` of
+`config.json`: the factors of `f_resamp.factors` one at a time, below and above
+1, far from it and near it, where a ratio of integers needs large numbers
+(`rat(0.9999915)` is 117646/117647), and then one factor per hydrophone, which
+`array_index` has to pick the same way in both.  The released files carry no
+`f_resamp`, so both runners attach it; the paths would otherwise go untested.
 
 Adding a channel is one entry in `config.json`; nothing in the code changes.
 
@@ -105,8 +110,9 @@ implementation mixing `sum_j beta_ji z_j` lands on it.
 number says only that two outputs differ, which is the least useful thing to
 know: it cannot separate a resampler from an interpolator from an index.  So
 each comparison is run as a ladder -- the resampler alone, then the channel
-with tracking removed, then tracking active, then `unpack` with and without
-`f_resamp` -- and a difference is attributed to the rung it first appears on.
+with tracking removed, then tracking active, then each with `f_resamp`
+attached, then `unpack` without and with `f_resamp` -- and a difference is
+attributed to the rung it first appears on.
 
 ## Running it
 
@@ -187,5 +193,5 @@ actually diverged.
 | `REPORT.md` | the last run's report, with its figures; committed by the workflow |
 
 Each case in `config.json` names a channel and a noise file and is run through
-`replay`, `unpack` (with and without `f_resamp`) and `noisegen`.  Adding a
+`replay` and `unpack` (each without and with `f_resamp`) and `noisegen`.  Adding a
 channel is one entry; nothing in the code changes.

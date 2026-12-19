@@ -6,8 +6,13 @@ function run_matlab()
 % random numbers for the probe.
 %
 % For each case in config.json, produces
-%    artifacts/matlab_<case>_replay.mat   y, y_same_start, y_static, y_resamp
-%    artifacts/matlab_<case>_unpack.mat   u, u_fr
+%    artifacts/matlab_<case>_replay.mat   y, y_same_start, y_static, y_resamp,
+%                                         y_fr_<i>, y_static_fr_<i>
+%    artifacts/matlab_<case>_unpack.mat   u, u_fr_<i>
+%
+% y_fr_<i>, y_static_fr_<i> and u_fr_<i> are the same replays and the same
+% unpack with f_resamp attached: factor i (0-based) of f_resamp.factors in
+% config.json, and last the factors of f_resamp.per_hydrophone.
 %    artifacts/matlab_<case>_noise.mat    w, beta
 %
 % `start` and `array_index` in config.json are the Python 0-based values, so
@@ -83,23 +88,38 @@ for f = {'phi_hat', 'theta_hat', 'meta'}
 end
 y_static = replay(x, fs, array_index, static, start+1);
 
-fprintf('[%s] replay: y %dx%d, control %d, p/q = %d/%d\n', ...
-    name, size(y, 1), size(y, 2), numel(y_resamp), p, q);
-save(fullfile(artifacts, ['matlab_' name '_replay.mat']), 'y', ...
-    'y_same_start', 'y_static', 'y_resamp', 'start', 'array_index', ...
-    'fs_delay', '-v7');
+% The same two replays with f_resamp attached.
+tracked = channel;
+if isfield(tracked, 'meta'); tracked = rmfield(tracked, 'meta'); end
+factors = f_resamp_list(case_cfg);
+with_f = struct();
+for i = 1:numel(factors)
+    tracked.f_resamp = factors{i};
+    static.f_resamp = factors{i};
+    with_f.(sprintf('y_fr_%d', i - 1)) = replay(x, fs, array_index, tracked, start+1);
+    with_f.(sprintf('y_static_fr_%d', i - 1)) = replay(x, fs, array_index, static, start+1);
+end
+
+fprintf('[%s] replay: y %dx%d, control %d, p/q = %d/%d, and with %d f_resamp\n', ...
+    name, size(y, 1), size(y, 2), numel(y_resamp), p, q, numel(factors));
+file = fullfile(artifacts, ['matlab_' name '_replay.mat']);
+save(file, 'y', 'y_same_start', 'y_static', 'y_resamp', 'start', ...
+    'array_index', 'fs_delay', '-v7');
+save(file, '-struct', 'with_f', '-append');
 
 %% Unpack, without and with f_resamp
 uidx = case_cfg.unpack.array_index(:).' + 1;
-tracked = channel;
-if isfield(tracked, 'meta'); tracked = rmfield(tracked, 'meta'); end
+tracked = rmfield(tracked, 'f_resamp');
 u = unpack(case_cfg.unpack.fs_out, uidx, tracked);
-tracked.f_resamp = case_cfg.unpack.f_resamp;
-u_fr = unpack(case_cfg.unpack.fs_out, uidx, tracked);
+with_f = struct('u', u);
+for i = 1:numel(factors)
+    tracked.f_resamp = factors{i};
+    with_f.(sprintf('u_fr_%d', i - 1)) = unpack(case_cfg.unpack.fs_out, uidx, tracked);
+end
 
-fprintf('[%s] unpack: %dx%dx%d at %g Hz, f_resamp %g\n', name, size(u), ...
-    case_cfg.unpack.fs_out, case_cfg.unpack.f_resamp);
-save(fullfile(artifacts, ['matlab_' name '_unpack.mat']), 'u', 'u_fr', '-v7.3');
+fprintf('[%s] unpack: %dx%dx%d at %g Hz, and with %d f_resamp\n', name, size(u), ...
+    case_cfg.unpack.fs_out, numel(factors));
+save(fullfile(artifacts, ['matlab_' name '_unpack.mat']), '-struct', 'with_f', '-v7.3');
 
 %% Noise
 nidx = case_cfg.noise.array_index(:).' + 1;
@@ -108,6 +128,13 @@ w = noisegen([cfg.noise.n_samples, numel(nidx)], cfg.noise.fs, nidx, noise);
 beta = noise.beta;
 fprintf('[%s] noisegen: w %dx%d, beta %dx%dx%d\n', name, size(w), size(beta));
 save(fullfile(artifacts, ['matlab_' name '_noise.mat']), 'w', 'beta', '-v7');
+end
+
+
+function factors = f_resamp_list(case_cfg)
+% The f_resamp to attach: each factor alone, then one per hydrophone.
+factors = num2cell(case_cfg.f_resamp.factors(:).');
+factors{end+1} = case_cfg.f_resamp.per_hydrophone(:);
 end
 
 
